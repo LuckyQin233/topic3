@@ -51,13 +51,18 @@ def build():
     print("Indexed", collection.count())
 
 
+with (DATA / "数据来源清单.csv").open(encoding="utf-8-sig") as f:
+    publishers = {row["编号"]: row["发布平台或来源"] for row in csv.DictReader(f)}
+
+
 def retrieve(question):
     if not collection.count():
         return []
     query = "为这个句子生成表示以用于检索相关文章：" + question
     vector = model.encode([query], normalize_embeddings=True)
     result = collection.query(query_embeddings=vector.tolist(), n_results=min(3, collection.count()))
-    return [dict(meta, text=doc, score=round(1 - dist, 4))
+    return [dict(meta, publisher=publishers[meta["source"].split("_")[0]],
+                 text=doc, score=round(1 - dist, 4))
             for doc, meta, dist in zip(result["documents"][0], result["metadatas"][0], result["distances"][0])
             if 1 - dist >= 0.55]
 
