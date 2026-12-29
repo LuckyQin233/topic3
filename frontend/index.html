@@ -1,0 +1,58 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>青禾 · 慢病知识问答</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7ef;color:#183d36;font:17px/1.75 "Microsoft YaHei",sans-serif}
+main{max-width:700px;margin:auto;padding:32px 20px}header{display:flex;justify-content:space-between;border-bottom:1px solid #c5d3c9;padding-bottom:16px}
+small,footer{color:#48655e;font-size:14px}h1{font: bold 32px SimSun,serif;margin:40px 0 16px}
+button,textarea{font:inherit;color:inherit;background:white;border:1px solid #c5d3c9;border-radius:14px;padding:12px;cursor:pointer}
+textarea{width:100%;resize:vertical;cursor:text}button[type=submit]{background:#146454;color:white;width:100%;margin:8px 0 16px}
+button:disabled{opacity:.6}details{background:white;margin:12px 0;padding:14px;border-radius:12px}
+summary{cursor:pointer}p{white-space:pre-wrap}a{color:#126052}footer{margin-top:22px}
+</style>
+<main>
+<header><b>青禾 · 社区慢病助手</b><small>科普演示</small></header>
+<h1>今天想了解什么？</h1>
+<form><textarea aria-label="健康知识问题" required maxlength="240" rows="3">重庆市卫健委的资料中提到了哪类家用血压计？请引用原文。</textarea>
+<button type="submit">查询并查看依据</button></form>
+<section aria-live="polite"></section>
+<footer>仅供健康科普，不构成诊疗建议。请勿输入个人隐私信息。问题及检索片段可能发送至云端 Kimi。</footer>
+</main>
+<script>
+const form=document.querySelector('form'), output=document.querySelector('section')
+function add(parent,tag,value){
+  const el=document.createElement(tag)
+  el.textContent=value
+  parent.append(el)
+  return el
+}
+form.onsubmit=async event=>{
+  event.preventDefault()
+  const question=form.querySelector('textarea').value.trim()
+  if(!question)return
+  form.querySelector('button').disabled=true
+  output.textContent='正在查阅资料…'
+  try{
+    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question})})
+    if(!response.ok)throw Error()
+    const data=await response.json()
+    output.replaceChildren()
+    add(output,'p',data.answer)
+    data.sources.forEach((h,i)=>{
+      const card=add(output,'details','')
+      add(card,'summary',`[${i+1}] ${h.title} · 相似度 ${h.score.toFixed(3)}`)
+      add(card,'p',h.text)
+      add(card,'small',h.source+' · '+h.location+'  ')
+      const link=add(card,'a','查看原文 ↗')
+      link.href=h.url
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+    })
+  }catch{output.textContent='查询失败，请检查后端服务后重试。'}
+  finally{form.querySelector('button').disabled=false}
+}
+</script>
+</html>
+
