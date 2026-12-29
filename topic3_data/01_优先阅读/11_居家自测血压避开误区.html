@@ -1,0 +1,270 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<!--站点-->
+<meta name="SiteName" content="北京市卫生健康委员会" />
+<meta name="SiteDomain" content="wjw.beijing.gov.cn" />
+<meta name="SiteIDCode" content="1100000176" />
+<!--栏目-->
+<meta name="ColumnName" content="健康生活" />
+<meta name="ColumnType" content="普通栏目" />
+<meta name="ColumnDescription" content="健康生活" />
+<meta name="ColumnKeywords" content="健康生活" />
+<!--内容-->
+<meta name="ArticleTitle" content="【汤医科普】居家自测血压，避开误区，数值才准确" />
+<meta name="PubDate" content="2026-06-29 13:46" />
+<meta name="ContentSource" content="北京小汤山医院" />
+<meta name="Keywords" content="" />
+<meta name="Author" content="" />
+<meta name="Description" content="" />
+<meta name="Image" content="" />
+<meta name="Url" content="" />
+<title>【汤医科普】居家自测血压，避开误区，数值才准确 </title>
+<link rel="stylesheet" type="text/css" href="../../../images/style_red.css" />
+<link rel="stylesheet" type="text/css" href="../../../images/main_red.css" />
+<link rel="stylesheet" type="text/css" href="../../../images/headerFooter.css" />
+<script src="../../../images/flexible.js" type="text/javascript"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0,user-scalable = no">
+<style>
+	/*分享*/
+	.share_title{width: 45px;float:left;line-height:35px;}
+	.m-share{float: left;margin-top:5px;position:absolute;margin-left: 34px;}
+	.share{zoom: 1;}
+	.share:after{content: "";display: block;clear: both;}
+	.share a{float: left;width: 26px;height: 26px;border-radius: 50%;margin-left: 13px;background: #c9c9c9;cursor: pointer;display: block;}
+	.share a i{display: block;width: 26px;height: 26px;-webkit-transition: .4s all;-moz-transition: .4s all;-ms-transition: .4s all;transition: .4s all;}
+	.share a:hover i{-webkit-transform: rotate(360deg);-moz-transform: rotate(360deg);-ms-transform: rotate(360deg);transform: rotate(360deg);}
+	.share #share-icon{width: 26px;height: 26px;float: left;display: none;}
+	.share #share-icon img{width: 100%;height: 100%;}
+	.share .share-qqzone i{background: url("http://wjw.beijing.gov.cn/images/share_20230321.png") 4px center no-repeat;}
+	.share .share-qqzone:hover{background-color: #fc7354;}
+	
+	.share .share-wechat i{background: url("http://wjw.beijing.gov.cn/images/share_20230321.png") -30px center no-repeat;}
+	.share .share-wechat:hover{background-color: #1fbc7d;}
+	.share .share-weibo i{background: url("http://wjw.beijing.gov.cn/images/share_20230321.png") -65px center no-repeat;}
+	.share .share-qq:hover{background-color: #27a8f2;}
+	.share .share-qq i{background: url("http://wjw.beijing.gov.cn/images/share_20230321.png") -96px center no-repeat;}
+	.share .share-weibo:hover{background-color: #e96157;}
+	.share .bg-code{left: -36px;z-index: 10;}
+	.share .qrcode{position: absolute;border: 1px solid #ccc;padding: 5px;background: #fff;display: none;width: 100px;height: 100px;z-index: 11;}
+	.share .close-btn{position: absolute;background: #fff;color: #000;font-size: 12px;z-index: 12;width: 12px;height: 12px;line-height: 12px;text-align: center;right: -39px;top: 50px;display: none;cursor: pointer;
+	}
+	.fenxiang_right_col{float:right;margin-right:18%;}
+	.qrcode canvas:nth-of-type(2){margin-top:-100px;}
+</style>
+<script src="../../../images/jquery-1.11.0.min.js" type="text/javascript"></script>
+<script defer async type="text/javascript" src="http://wza.beijing.gov.cn/cniil/assist.js?sid=1724&pos=left&bar=0"></script>
+<script type="text/javascript" src="../../../images/jquery.qrcode.min.js"></script>
+<script type="text/javascript">
+	$(function(){
+		//分享
+		var title = "【" + $.trim(document.title) + "】";
+		var description = $.trim($('meta[name="description"]').attr('content'));
+		var portalUrl = window.location.href;
+		//生成二维码
+		function generateQRCode(rendermethod, picwidth, picheight, url) {
+			$(".qrcode").qrcode({
+				render: rendermethod, // 渲染方式有table方式（IE兼容）和canvas方式
+				width: picwidth, //宽度
+				height: picheight, //高度
+				text: changeUTF(portalUrl), //内容
+				typeNumber: -1, //计算模式
+				correctLevel: 2, //二维码纠错级别
+				background: "#ffffff", //背景颜色
+				foreground: "#000000" //二维码颜色
+
+			});
+		}
+		canvas_table = !!document.createElement('canvas').getContext ? 'canvas' : 'table';
+
+		function init() {
+			generateQRCode(canvas_table, 100, 100, window.location.href);
+		}
+		//中文编码格式转换
+		function changeUTF(str) {
+			var out, i, len, c;
+			out = "";
+			len = str.length;
+			for(i = 0; i < len; i++) {
+				c = str.charCodeAt(i);
+				if((c >= 0x0001) && (c <= 0x007F)) {
+					out += str.charAt(i);
+				} else if(c > 0x07FF) {
+					out += String.fromCharCode(0xE0 | ((c >> 12) & 0x0F));
+					out += String.fromCharCode(0x80 | ((c >> 6) & 0x3F));
+					out += String.fromCharCode(0x80 | ((c >> 0) & 0x3F));
+				} else {
+					out += String.fromCharCode(0xC0 | ((c >> 6) & 0x1F));
+					out += String.fromCharCode(0x80 | ((c >> 0) & 0x3F));
+				}
+			}
+			return out;
+		}
+		init();
+
+		$(".share-wechat").on("click", function() {
+			$(".bg-code,.qrcode").toggle();
+		});
+		//清空二维码
+		$(".close-btn").on("click", function(event) {
+			$(".bg-code,.qrcode,.close-btn").hide();
+			event.stopPropagation();
+		});
+
+		function showToQzone() {
+			 var _desc = description;
+			 var _title = title;
+			 var _url = portalUrl;
+			 var _shareUrl = 'http://sns.qzone.qq.com/cgi-bin/qzshare/cgi_qzshare_onekey?';
+			 _shareUrl += 'url=' + encodeURIComponent(_url);   
+			 _shareUrl += '&title=' + encodeURIComponent(_title);    			 window.open(_shareUrl,'','width=700,height=680,top=0,left=0,toolbar=no,menubar=no,scrollbars=no,resizable=1,location=yes,status=0'); 
+		}
+
+		function showToSina(title, portalUrl, desc) {
+			var _desc = desc;
+			var _t = title + " " + _desc;
+			var _url = portalUrl;
+			var _appkey = ""; 
+			var _site = ''; 
+			var _ralateUid = "";
+			var _u = 'http://service.weibo.com/share/share.php?url=' + _url + '&appkey=' + _appkey + '&title=' + _t + '&ralateUid=' + _ralateUid + '&searchPic=false';
+			window.open(_u, '', 'width=700, height=680, top=0, left=0, toolbar=no, menubar=no, scrollbars=no, location=yes, resizable=no, status=no');
+		}
+		
+		$('.share-qqzone').on('click', function() {
+			showToQzone(title, portalUrl, description);
+		});
+		$('.share-weibo').on('click', function() {
+			showToSina(title, portalUrl, description);
+		});
+	});
+	
+</script>
+</head>
+<body>
+<script language="javascript">
+var _yfx_nodeid = "71592";
+var _yfx_contentid = "4736766";
+var _yfx_title = "【汤医科普】居家自测血压，避开误区，数值才准确";
+var _yfx_editor = "北京小汤山医院";
+var _yfx_pubtime = "2026-06-29 13:46:00";
+</script>
+<!--定义head层开始-->
+<!--定义head层结束-->
+<!--定义main_con层开始-->
+<div id="main_con">
+	<div class="main_con_weinei">
+    	<div class="weinei_left">
+        	<div class="weinei_left_tit_sanji"> 【汤医科普】居家自测血压，避开误区，数值才准确 </br>  
+			    <div class="weinei_left_tit_sanji_fbt"> </div> 
+			</div>
+        	<div class="weinei_left_tit_sanji2">
+            	<ul>
+                	<li class="weinei_li">发布日期：2026-06-29</li>
+                	<li class="weinei_li">来源：北京小汤山医院</li>
+				    <li class="to-big" >
+				    <a href="javascript: doZoom(14);">
+					    <img src="../../../images/text_little_20150706.png" border="0" alt="文字变小" /></a>
+				    <a href="javascript: doZoom(16);">
+					    <img src="../../../images/A.png" border="0" alt="恢复文字大小" /></a>
+				    <a href="javascript: doZoom(20);">
+					    <img src="../../../images/text_bigger_20150706.png" border="0" alt="文字变大" /></a>
+				    </li>
+			    </ul>
+		    </div>	
+<!--
+			<div class="fenxiang_right_col">
+				<li style="display: inline;float:left;">
+						<font class="share_title">分享：</font>
+						<div class="m-share">
+							<div class="share" id="share">
+								<a class="share-wechat ariaskiptheme">
+									<i></i>
+									<div class="bg-code"></div>
+									<div class="qrcode"><canvas width="100" height="100"></canvas></div>
+									<span class="close-btn">X</span>
+								</a>
+								<a class="share-weibo ariaskiptheme"><i></i></a>
+								<a class="share-qqzone ariaskiptheme"><i></i></a>
+							</div>
+						</div>
+					</li>
+			</div>		
+--> 
+			<SCRIPT language=JavaScript>
+				function doZoom(size){
+					document.getElementById('zoom').style.fontSize=size+'px'
+				}
+			</SCRIPT>
+        	<div class="weinei_left_con_sanji" id="zoom">
+			    <div class="view TRS_UEDITOR trs_paper_default trs_web trs_key4format"><p style="text-indent: 2em;">高血压人群常在家监测血压，但不少人测量数值忽高忽低，并非病情波动，而是测量方法不正确。掌握规范操作，才能真实反映血压情况。</p><p style="text-indent: 2em;">一、测前做好准备，减少误差</p><p style="text-indent: 2em;">测量前静坐5分钟，放松身心。测量前半小时避免快走、做家务等剧烈活动，不喝咖啡、浓茶，不抽烟，不大量进食，排空膀胱。情绪紧张、生气、熬夜后不要马上测量，交感神经兴奋会造成血压假性升高。</p><p style="text-indent: 2em;">二、规范姿势，细节不能错</p><p style="text-indent: 2em;">选择带靠背的椅子端坐，双脚平放地面，不跷二郎腿。手臂自然放在桌面，与心脏处于同一高度。袖带绑于上臂，距离肘关节2至3厘米，松紧以能塞进一根手指为宜，切忌隔着厚外套、毛衣直接测量。</p><p style="text-indent: 2em;">三、正确测量流程</p><p style="text-indent: 2em;">单次连续测量2遍，两次间隔1分钟，取两次平均值记录。</p><p style="text-indent: 2em;">推荐固定监测时段：建议清晨起床排尿后、未服降压药前和晚上睡前测量。每日固定时间测量，方便对比血压变化。测量时保持安静，不玩手机、不交谈。</p><p style="text-indent: 2em;">四、这些误区一定要避开</p><p style="text-indent: 2em;">1. 平躺、弯腰、手臂悬空测量；</p><p style="text-indent: 2em;">2. 袖带过松、过紧；</p><p style="text-indent: 2em;">3. 短时间内反复多次加压测量；</p><p style="text-indent: 2em;">4. 运动、饭后立刻测量。</p><p style="text-indent: 2em;">五、健康小贴士</p><p style="text-indent: 2em;">居家血压正常参考值：收缩压＜130mmHg，舒张压＜80mmHg。若多次测量持续偏高或伴随头晕、胸闷，及时前往医院调整用药。测量数据做好记录，复诊时带给医生，方便精准调整治疗方案。</p></div>
+                
+            </div>
+            <div class="weinei_left_con_sanji2 pc-hide">
+			    <a href="javascript:window.close();">【关闭】</a>
+			</div>
+            <div class="weinei_left_con_sanji4"></div>        	
+        </div>
+<div class="weinei_sub">
+			<strong>服务提供单位：北京市卫生健康委</strong>
+		</div>
+    </div>
+</div>
+<!--定义main_con层结束-->
+<!--定义foot层开始-->
+<!--定义foot层结束-->
+<style>
+ .weinei_left{width:998px}
+ .weinei_left_tit_sanji{width:938px;color:#555555;}
+ .weinei_left_tit_sanji_fbt{font-size:17px;font-weight:normal;}
+ .weinei_left_tit_sanji2 .weinei_left_con_sanji{width:968px;}
+ .weinei_left_tit_sanji2 ul{width:938px;margin-left:30px;margin-right:30px;list-style:none;text-align:center;}
+ .weinei_left_tit_sanji2 ul .weinei_li{text-align:center;float:none;}
+ .weinei_left_tit_sanji2 ul .to-big{padding-top:8px;text-align:center;float:none;}
+ .weinei_left_con_sanji{width:938px;margin:10px 23px;}
+ .weinei_sub{width: 1000px;float: left;display: inline; 
+	border-top: 2px solid #bd1a2d;
+    text-align: center;margin-top: 20px;
+    font-size: 20px;padding-top:10px;}
+
+ @media only screen and (max-width: 414px){
+   #main_con{width:98%;}
+   .location{width:90%!important;font-size:.4rem;height:auto;}
+   .main_con_weinei {width:98%!important;}
+   .weinei_left {width:100%!important;}
+   .weinei_left_tit_sanji {width:88%!important;}
+   .weinei_left_tit_sanji ul{width:88%!important;}
+   .weinei_left_tit_sanji2{ width:100%!important;}
+   .weinei_left_tit_sanji2 ul{ width:100%!important;  margin-left:0!important; }().parent.style;
+   .weinei_left_tit_sanji2 ul li{ line-height:.6rem;}
+   .weinei_left_tit_sanji2 ul .weinei_li{display:block!important;}
+   .weinei_left_tit_sanji2 ul .to-big{display:none!important;}
+   .weinei_left_con_sanji2{width:auto}
+   .fenxiang_right_col li{display:block!important; }
+   .fenxiang_right_col li .share_title{font-size:.4rem; width:auto!important;}
+   .fenxiang_right_col{ margin-right:.5rem;}
+   .fenxiang_right_col .m-share{ margin-left:0rem; position:static;}   
+   .weinei_left_con_sanji {width:88%!important;font-size:20px;}
+   .weinei_left_con_sanji img{width:100%!important;height:auto!important;}
+   table{width:auto!important;}
+   table tr{width:auto!important;}
+   table tr td{width:auto!important;}
+   .weinei_sub{width:99%}
+   }
+}
+</style>
+<script>
+$(function () {
+	var fatherp = document.getElementById('zoom').getElementsByTagName("img");
+	$.each(fatherp,function(){
+		this.parentNode.style.cssText="text-indent:0rem;text-align:center";
+	});
+	var iframep = document.getElementById('zoom').getElementsByTagName("iframe");
+	$.each(iframep ,function(){
+		this.style.cssText="width:auto";
+	});
+});
+</script>
+</body>
+</html>
