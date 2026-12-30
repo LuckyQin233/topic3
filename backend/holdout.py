@@ -34,6 +34,8 @@ def run():
         name = "复核" + name
     if dataset == "口语验收题":
         name = "口语" + name
+    if "--regression" in sys.argv:
+        name = "回归" + name
     with (ROOT / "docs/02_知识库" / (name+".csv")).open("w",encoding="utf-8-sig",newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["来源","定位","核对词","问题","排名","回答","召回"])

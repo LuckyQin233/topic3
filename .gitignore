@@ -3,3 +3,7 @@ __pycache__/
 .env
 config.json
 node_modules/
+
+# 原件和提取稿仅本地使用
+topic3_data/0*/
+topic3_data/faq/

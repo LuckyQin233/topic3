@@ -111,13 +111,21 @@ def retrieve(question):
     topic = question.replace(title, "").strip() if title else question
     if len(topic) < 5:
         topic = question
-    keywords = (matrix @ tfidf.transform([topic]).T).toarray().ravel()
+    # 仅扩展词面检索，保留原问题的向量语义。
+    aliases = {
+        "动态血糖": "CGM", "时间差": "延迟", "不同步": "延迟",
+        "发痒": "痒 皮肤", "花钱": "费用 一次性投入 价格", "湿着": "水分 擦干",
+        "没干": "水分 擦干", "体质指数": "BMI",
+    }
+    extra = " ".join(value for key, value in aliases.items() if key in topic)
+    lexical_query = f"{topic} {extra}" if extra else topic
+    keywords = (matrix @ tfidf.transform([lexical_query]).T).toarray().ravel()
     # 小库可直接批量计算余弦分数，让关键词命中的段落也有机会入选。
     vector = model.encode([topic], normalize_embeddings=True)[0]
     by_id = dict(zip(embeddings["ids"], embeddings["embeddings"] @ vector))
     matches = []
     locator = re.search(r"(?:表\s*\d+[.．]\d+|附录\s*\d+)", topic)
-    normalized = re.sub(r"[^一-龥a-z0-9]", "", question.lower())
+    normalized = re.sub(r"[^一-龥a-z0-9]", "", lexical_query.lower())
     tokens = {normalized[i:i+2] for i in range(len(normalized)-1)}
     term = re.split(r"(?:的)?(?:英文|缩写|简称|全称)", question)[0]
     definition = re.compile(re.escape(term) + r"[（(][^）)]*[a-zA-Z]") if term != question and term else None
