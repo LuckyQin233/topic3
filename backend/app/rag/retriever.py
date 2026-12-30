@@ -105,24 +105,44 @@ def retrieve(question):
     if not question.strip() or not collection.count():
         return []
     rows, tfidf, matrix, embeddings = lexical_index()
-    keywords = (matrix @ tfidf.transform([question]).T).toarray().ravel()
+    # 明确指定指南时，把标题作为来源约束，其余内容用于检索正文。
+    titles = {re.sub(r"[0-9]{4}年?$", "", m["title"]): m["source"] for m in rows["metadatas"]}
+    title = max((t for t in titles if t and t in question), key=len, default="")
+    topic = question.replace(title, "").strip() if title else question
+    if len(topic) < 5:
+        topic = question
+    keywords = (matrix @ tfidf.transform([topic]).T).toarray().ravel()
     # 小库可直接批量计算余弦分数，让关键词命中的段落也有机会入选。
-    vector = model.encode([question], normalize_embeddings=True)[0]
+    vector = model.encode([topic], normalize_embeddings=True)[0]
     by_id = dict(zip(embeddings["ids"], embeddings["embeddings"] @ vector))
     matches = []
+    locator = re.search(r"(?:表\s*\d+[.．]\d+|附录\s*\d+)", topic)
+    normalized = re.sub(r"[^一-龥a-z0-9]", "", question.lower())
+    tokens = {normalized[i:i+2] for i in range(len(normalized)-1)}
     term = re.split(r"(?:的)?(?:英文|缩写|简称|全称)", question)[0]
     definition = re.compile(re.escape(term) + r"[（(][^）)]*[a-zA-Z]") if term != question and term else None
     for key, meta, doc, keyword in zip(rows["ids"], rows["metadatas"], rows["documents"], keywords):
-        similarity = float(by_id[key])
-        defines_term = bool(definition and definition.search(doc))
-        if similarity < 0.45 and keyword < 0.09 and not defines_term:
+        if title and meta["source"] != titles[title]:
             continue
-        if keyword == 0 and similarity < 0.62 and not defines_term:
+        similarity = float(by_id[key])
+        if meta["location"].startswith("PDF") and re.search(r"[.。…]{5,}", doc):
+            continue
+        # 统计正文覆盖的问题词，排除只重复资料标题的片段。
+        body = doc.replace(title, "") if title else doc
+        coverage = sum(t in body for t in tokens) / max(len(tokens), 1)
+        defines_term = bool(definition and definition.search(doc))
+        exact = bool(locator and re.sub(r"\s+", "", locator.group()) in doc)
+        if title and keyword < 0.015 and similarity < 0.50 and not exact:
+            continue
+
+        if similarity < 0.45 and keyword < 0.09 and not defines_term and not exact:
+            continue
+        if keyword == 0 and similarity < 0.62 and not defines_term and not exact:
             continue
         code = meta["source"].split("_")[0]
         matches.append(dict(meta, publisher=publishers[code], text=doc,
-                            score=round(similarity, 4), keyword_score=round(float(keyword), 4), defines_term=defines_term))
-    matches.sort(key=lambda hit: (hit["defines_term"], hit["score"] + 1.6 * hit["keyword_score"]), reverse=True)
+                            score=round(similarity, 4), keyword_score=round(float(keyword), 4), coverage=round(coverage,4), defines_term=defines_term, locator_match=exact and "..." not in doc))
+    matches.sort(key=lambda hit: (hit["locator_match"], hit["defines_term"], hit["score"] + 1.6 * hit["keyword_score"] + 0.4 * hit["coverage"]), reverse=True)
     return matches[:3]
 
 
