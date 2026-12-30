@@ -1,4 +1,4 @@
-﻿import os
+import os
 import json
 import re
 from fastapi import FastAPI
@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse
 from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, Field
 from .rag.retriever import ROOT, retrieve
+from .safety import check_scope
 
 app = FastAPI()
 config = ROOT.parent / "config.json"
@@ -28,6 +29,9 @@ def home():
 @app.post("/api/chat")
 def chat(data: Question):
     question = data.question.strip()
+    refusal = check_scope(question)
+    if refusal:
+        return {"answer": refusal, "sources": []}
     hits = retrieve(question) if question else []
     if not hits:
         return {"answer": "未检索到可靠依据。请尝试询问家庭血压或血糖监测。", "sources": []}

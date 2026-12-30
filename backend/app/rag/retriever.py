@@ -97,27 +97,32 @@ def lexical_index():
     rows = collection.get(include=["documents", "metadatas"])
     tfidf = TfidfVectorizer(analyzer="char", ngram_range=(2, 3), sublinear_tf=True)
     matrix = tfidf.fit_transform(rows["documents"])
-    return rows, tfidf, matrix
+    vectors = collection.get(ids=rows["ids"], include=["embeddings"])
+    return rows, tfidf, matrix, vectors
 
 
 def retrieve(question):
     if not question.strip() or not collection.count():
         return []
-    rows, tfidf, matrix = lexical_index()
+    rows, tfidf, matrix, embeddings = lexical_index()
     keywords = (matrix @ tfidf.transform([question]).T).toarray().ravel()
-    scores = dict(zip(rows["ids"], keywords))
-    vector = model.encode([question], normalize_embeddings=True)
-    result = collection.query(query_embeddings=vector.tolist(), n_results=min(40, collection.count()))
+    # 小库可直接批量计算余弦分数，让关键词命中的段落也有机会入选。
+    vector = model.encode([question], normalize_embeddings=True)[0]
+    by_id = dict(zip(embeddings["ids"], embeddings["embeddings"] @ vector))
     matches = []
-    for key, meta, doc, dist in zip(result["ids"][0], result["metadatas"][0],
-                                    result["documents"][0], result["distances"][0]):
-        similarity = 1 - dist
-        if similarity < 0.45 or (scores[key] == 0 and similarity < 0.62):
+    term = re.split(r"(?:的)?(?:英文|缩写|简称|全称)", question)[0]
+    definition = re.compile(re.escape(term) + r"[（(][^）)]*[a-zA-Z]") if term != question and term else None
+    for key, meta, doc, keyword in zip(rows["ids"], rows["metadatas"], rows["documents"], keywords):
+        similarity = float(by_id[key])
+        defines_term = bool(definition and definition.search(doc))
+        if similarity < 0.45 and keyword < 0.09 and not defines_term:
+            continue
+        if keyword == 0 and similarity < 0.62 and not defines_term:
             continue
         code = meta["source"].split("_")[0]
         matches.append(dict(meta, publisher=publishers[code], text=doc,
-                            score=round(similarity, 4), keyword_score=round(float(scores[key]), 4)))
-    matches.sort(key=lambda h: h["score"] + 0.7*h["keyword_score"], reverse=True)
+                            score=round(similarity, 4), keyword_score=round(float(keyword), 4), defines_term=defines_term))
+    matches.sort(key=lambda hit: (hit["defines_term"], hit["score"] + 1.6 * hit["keyword_score"]), reverse=True)
     return matches[:3]
 
 

@@ -1,4 +1,4 @@
-﻿"""在项目根目录执行 python -m backend.evaluate_retrieval。"""
+"""在项目根目录执行 python -m backend.evaluate_retrieval。"""
 import csv
 import re
 from pathlib import Path
@@ -7,7 +7,7 @@ from backend.app.rag.retriever import ROOT, DATA, collection, retrieve
 
 
 def evaluate():
-    output = ROOT / "docs/02_知识库/独立检索评测.csv"
+    output = ROOT / "docs/02_知识库/混合检索复测.csv"
     labels = ROOT / "tests/datasets/检索标注初稿.csv"
     lines = {p.name[:2]: p.read_text(encoding="utf-8-sig").splitlines()
              for p in (DATA / "05_正文").glob("*.txt")}
