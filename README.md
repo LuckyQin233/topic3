@@ -15,3 +15,14 @@
 使用环境变量 KIMI_API_KEY、KIMI_MODEL、KIMI_BASE_URL，或本机上级目录的 config.json（api_key、model、base_url）。无配置时只展示检索结果。
 
 浏览器访问 http://127.0.0.1:8033 。试问“重庆市卫健委的资料中提到了哪类家用血压计？请引用原文。”，展开出处核对 12 号正文。另试“如何用Python编写游戏？”验证无依据提示。相似度下限 0.55 为初值，待评测。
+
+## 第二天建库和抽检
+
+使用 liveclass 环境，在 topic3 根目录执行以下命令，已有服务需重启加载新版索引。
+
+    python -m backend.app.rag.retriever
+    python -m backend.check10
+    python -m backend.evaluate_retrieval
+    python -m backend.seed_demo
+
+第二天索引已扩至10篇，参数和对照结果见 [建库说明](docs/02_知识库/建库说明.md)。模拟业务库为 runtime/day2_demo.db。
