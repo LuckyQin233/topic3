@@ -1,4 +1,4 @@
-﻿import csv
+import csv
 import os
 import re
 from pathlib import Path
@@ -13,29 +13,56 @@ ROOT = Path(__file__).resolve().parents[3]
 DATA = ROOT / "topic3_data"
 model = SentenceTransformer("BAAI/bge-small-zh-v1.5", device="cpu", local_files_only=True)
 client = chromadb.PersistentClient(path=str(ROOT / "runtime" / "chroma"))
-collection = client.get_or_create_collection("chronic_v1", metadata={"hnsw:space": "cosine"})
+collection = client.get_or_create_collection("chronic_v3", metadata={"hnsw:space": "cosine"})
 
 
 def build():
-    # 第一天仅使用这几份网页正文，保留段落号方便对照。
+    # 依据来源编号选择资料，PDF 按页，网页按正文行定位。
     items = {}
+    seen = set()
     with (DATA / "数据来源清单.csv").open(encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
             code = row["编号"]
-            if code not in {"11", "12", "14", "17"}:
+            if code not in {"01", "02", "10", "11", "12", "14", "15", "17", "19", "20"}:
                 continue
             path = next((DATA / "05_正文").glob(code + "_*.txt"))
-            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            page = None
+            raw = path.read_text(encoding="utf-8")
+            if "【PDF第" in raw:
+                raw = re.sub(r"(?<!】) *\n(?!【PDF第)", "", raw)
+
+            lines = raw.splitlines()
+            for n, line in enumerate(lines, 1):
                 line = line.strip()
-                if len(line) < 15 or line.startswith("http"):
+                marker = re.fullmatch(r"【PDF第(\d+)页】", line)
+                if marker:
+                    page = marker.group(1)
+                    continue
+                if page and line:
+                    line = re.sub(r"(?<=[一-龥]) +(?=[一-龥])", "", line)
+                if not line or line.isdigit() or line.startswith("http"):
+                    continue
+                if page:
+                    line = "".join(line.split())
+                if line.startswith(("文字来源", "扫一扫", "分享：")):
+                    continue
+                end = n
+                while not page and end < len(lines) and len(line) < 160:
+                    extra = lines[end].strip()
+                    if extra.startswith(("文字来源", "扫一扫", "http")):
+                        break
+                    line += " " + extra
+                    end += 1
+                if len(line) < 15 and not page:
                     continue
                 for start in range(0, len(line), 260):
                     part = line[start:start + 300]
-                    if len(part) < 12:
+                    if len(part) < 12 or part in seen:
                         continue
+                    seen.add(part)
                     items[f"{code}-{n}-{start}"] = (part, {
                         "title": row["资料简称"], "source": path.name,
-                        "url": row["原文链接"], "location": f"正文第 {n} 行"
+                        "url": row["原文链接"], "location": f"PDF 第 {page} 页" if page else f"正文第 {n} 至 {end} 行" if end > n else f"正文第 {n} 行"
                     })
                     if start + 300 >= len(line):
                         break
