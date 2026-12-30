@@ -1,5 +1,6 @@
-﻿from backend.app.rag.retriever import collection, retrieve
+from backend.app.rag.retriever import collection, retrieve
 import csv
+import hashlib
 from pathlib import Path
 
 cases = [
@@ -18,13 +19,13 @@ out=Path('docs/02_知识库')
 out.mkdir(exist_ok=True)
 with (out/'调整后.csv').open('w',encoding='utf-8-sig',newline='') as f:
  w=csv.writer(f)
- w.writerow(['问题','期望编号','核对词','命中排名','排名','来源','位置','相似度','片段'])
+ w.writerow(['问题','期望编号','核对词','命中排名','排名','来源','位置','相似度','片段SHA256'])
  for q,code,word in cases:
   hits=retrieve(q)
   rank=next((i for i,h in enumerate(hits,1) if h['source'].startswith(code+'_') and word in h['text']),0)
   print(code,rank,flush=True)
   for i,h in enumerate(hits,1):
-   w.writerow([q,code,word,rank,i,h['source'],h['location'],h['score'],h['text']])
+   w.writerow([q,code,word,rank,i,h['source'],h['location'],h['score'],hashlib.sha256(h['text'].encode()).hexdigest()])
   if not hits:w.writerow([q,code,word,0,0])
 print(collection.count(),sum(len(t) for t in collection.get(include=['documents'])['documents']))
 

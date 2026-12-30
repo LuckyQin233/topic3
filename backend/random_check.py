@@ -1,6 +1,7 @@
-﻿"""现场随机抽检。指定 --seed 可复现抽题，不调用云端模型。"""
+"""现场随机抽检。指定 --seed 可复现抽题，不调用云端模型。"""
 import argparse
 import csv
+import hashlib
 import random
 import re
 import secrets
@@ -29,14 +30,14 @@ def main():
                   and case["核对词"] in hit["text"])
             matched |= ok
             rows.append([num, *case.values(), rank, hit["title"], hit["location"],
-                         hit["score"], "是" if ok else "否", hit["text"][:60]])
+                         hit["score"], "是" if ok else "否", hashlib.sha256(hit["text"][:60].encode()).hexdigest()])
         if not hits:
             rows.append([num, *case.values(), "", "", "", "", "否", "无召回"])
         count += matched
         print(num, case["问题"], matched)
     with output.open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["原题号", *cases[0], "排名", "资料", "位置", "余弦相似度", "命中", "片段前60字"])
+        writer.writerow(["原题号", *cases[0], "排名", "资料", "位置", "余弦相似度", "命中", "片段前60字SHA256"])
         writer.writerows(rows)
     print(count, "/10", output)
 

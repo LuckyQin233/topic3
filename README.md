@@ -46,3 +46,13 @@
 第三方材料按本地使用处理。公开提交提供来源、版本、链接和校验值。仅在具备使用权限时按 topic3_data/本地资料校验.csv 放置对应原件及整理稿。保留行号后执行 python -m backend.build_faq 校验全部问答，再按上文建库。新克隆需自行准备资料。公开资料许可核对表记录各来源限制，北京市卫健委的[法律声明](https://wjw.beijing.gov.cn/sy_20013/202004/t20200401_1781806.html)将转载内容排除在其权属说明之外。历史提交曾包含资料，当前提交只调整最新版本。
 
 在 liveclass 环境执行 python -m backend.holdout --spoken --generate --regression 复测，使用配置的云端服务。详见[验收记录](docs/02_知识库/第二天验收.md)。
+
+### 换机恢复
+
+在有权使用相应材料的机器上，准备含原件和按原行号整理的 05_正文 的 topic3_data 目录。只需本地资料校验表中列出的 20 个文件。在新仓库根目录运行以下命令，第一条的路径指向已备好的本地目录。
+
+    python -m backend.restore_data "D:/课程资料/topic3_data"
+    python -m backend.app.rag.retriever
+    python -m backend.holdout --spoken --regression
+
+在原电脑可直接运行 python -m backend.restore_data。脚本校验 20 个 SHA256 后生成 100 条 FAQ，缺件或版本不同会终止。抽检表用 UTF-8 片段哈希核对本地结果，详情见 docs/02_知识库/公开资料许可核对.csv。
