@@ -9,6 +9,8 @@ from backend.app.rag.retriever import ROOT, retrieve
 
 def run():
     dataset = "复核题" if "--fresh" in sys.argv else "留出题"
+    if "--spoken" in sys.argv:
+        dataset = "口语验收题"
     generate = "--generate" in sys.argv
     if generate and not client:
         raise RuntimeError("请配置模型")
@@ -30,6 +32,8 @@ def run():
     name = "云端回答" if generate else "留出检索"
     if dataset == "复核题":
         name = "复核" + name
+    if dataset == "口语验收题":
+        name = "口语" + name
     with (ROOT / "docs/02_知识库" / (name+".csv")).open("w",encoding="utf-8-sig",newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["来源","定位","核对词","问题","排名","回答","召回"])

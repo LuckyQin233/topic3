@@ -26,3 +26,17 @@
     python -m backend.seed_demo
 
 第二天索引已扩至10篇，参数和对照结果见 [建库说明](docs/02_知识库/建库说明.md)。模拟业务库为 runtime/day2_demo.db。
+
+## 第二天 · 本地复现
+
+在项目根目录运行以下命令。先准备本地 BGE 缓存和 liveclass 环境。
+
+    python -m backend.build_faq
+    python -m backend.app.rag.retriever
+    python -m backend.holdout --spoken
+    python -m backend.check_scope
+    python -m backend.seed_demo
+
+第一条按100条索引从本地正文还原问答，逐行校验哈希。评测默认只跑检索，追加 --generate 会产生云端请求并覆盖同名结果。应用使用 ChromaDB chronic_v4，检索参数见 [建库说明](docs/02_知识库/建库说明.md)。
+
+[详细开题材料](docs/01_开题/详细版)中的签名与日期栏供本人填写。
