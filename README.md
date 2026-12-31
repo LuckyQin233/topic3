@@ -1,103 +1,136 @@
-# 社区慢病健康管理智能体 · 3号题
+# 社区慢病健康管理智能体
 
-开题材料：[需求说明书](docs/01_开题/需求说明书.md) · [设计说明书](docs/01_开题/设计说明书.md) · [六天计划](docs/01_开题/六天计划.md) · [开发日志](docs/开发日志.md)
+**实训选题 03 · 高血压与糖尿病管理**　｜　第 3 天进度 · 居民端与医护只读端已联调
 
-## 交作业
+居民可以用一句话补记血压或血糖、查询历史记录、申请随访，也可以查阅带出处的慢病科普资料。系统把测量和随访分别放在确认卡上，居民可以先保存一项，再修改另一项。
 
-本机只从 `docs/作业/提交版` 取文件。按老师布置作业的日期查找，文件名采用 `月-日_材料名称.扩展名`。每天的日志各留一份，测试用例沿用同一张表。
+[演示流程](#演示流程) · [本地启动](#本地启动) · [验收结果](#验收结果) · [项目文档](#项目文档)
 
-| 日期 | 交付材料 |
-|---|---|
-| 12-29 | 第1天实训日志、设计说明书、需求说明书、项目计划 |
-| 12-30 | 测试用例、第2天实训日志 |
-| 12-31 | 知识库原始数据、第3天实训日志 |
+> 课堂演示使用虚构居民和模拟数据，仅用于健康科普与随访流程演示。系统不提供诊断、处方或治疗方案。请勿输入真实患者信息。
 
-老师在 GitHub 可以按提交查看进展，核对[开发日志](docs/开发日志.md)、[用例记录](docs/作业/测试用例.csv)和[第 3 天联调证据](docs/03_智能体/第3天联调.md)。开题底稿保存在 [详细版](docs/01_开题/详细版)。署名提交件、含学号的文件及本地知识库原件由本人在本机保管。
+## 演示流程
 
-## 第 3 天 · 在患者页面演示智能体
+打开 [居民端](http://127.0.0.1:8033/)，用下面四步演示一次多轮任务。业务对话需要配置 Kimi。
 
-今天已接入 LangGraph、Kimi 工具选择、SQLite 业务操作和独立确认卡。当前课堂入口固定为虚构居民 01，只使用演示问题。选择工具和生成知识回答会访问所配置的模型。
+| 步骤 | 输入或操作 | 页面上应看到的结果 |
+| --- | --- | --- |
+| 1. 同时办理多件事 | 帮我补记昨晚八点的血压 123/78，看看上周记录，再约周五随访，摘要先别发。 | 返回上周记录，分别展示测量卡和随访卡。 |
+| 2. 修改待办 | 点击测量卡的“确认保存”，再说“随访改到周一上午”。 | 测量已保存，周五的卡失效，新卡只列周一上午的可选时段。 |
+| 3. 核对申请 | 点击一个可用时段，刷新页面，展开“随访 #编号”。 | 能查到申请编号、时间和本人摘要草稿。医护端可按同一编号核对，摘要显示为暂未分享。 |
+| 4. 核对引用 | 社区随访时怎么得到体质指数？ | 展开引用，核对资料名称、原文位置以及资料能支持的结论。 |
 
-在 topic3 根目录使用 liveclass。已建库的电脑按以下步骤启动。首次准备知识库见下方本地复现说明。
+### 一条消息如何执行
 
-    conda activate liveclass
-    python -m pip install -r backend/requirements.txt
-    python -m uvicorn backend.app.main:app --port 8033
+FastAPI 接收问题并做安全预检。Kimi 根据问题和待办信息提出工具调用，LangGraph 组织执行顺序，Python 后端校验参数、执行工具并记录调用结果。
 
-打开 http://127.0.0.1:8033 ，先问“帮我补记昨晚八点的血压 123/78，看看上周记录，再约周五随访，摘要先别发”。保存测量后再说“随访改到周一上午”。最后点时段，刷新后可查看随访编号和本人草稿。检索、记录和随访可在同一条消息中发起，写入需要逐卡确认。业务自然语言需要模型配置，离线保留本地检索与已有卡片确认。
+- **查资料**时，检索工具从 ChromaDB 取回相关片段，模型依据片段作答，页面展示引用。检索不到可靠依据时明确提示。
+- **办业务**时，工具从 SQLite 查询记录或可约时段。用户点击确认后，后端重新检查卡片、归属和时段，再写入数据库。
 
-- 业务回放可运行 `python -m backend.check_day3`。测试临时库独立于网页运行库。
-- 实际云端联调可运行 `python -m backend.check_day3_live`。测试会发送课堂模拟问题和资料片段，使用模型额度。
-- [工具参数与测试记录](docs/03_智能体/第3天联调.md) · [真实模型调用顺序](docs/03_智能体/工具调用样例.csv) · [测试用例](docs/作业/测试用例.csv)
+[查看实际工具调用顺序](docs/03_智能体/工具调用样例.csv) · [查看接口与联调记录](docs/03_智能体/第3天联调.md)
 
-### 对照居民与医护两个页面
+## 本地启动
 
-在启动服务的 PowerShell 窗口运行以下命令。第一行生成一次课堂演示口令，第二行供本人在本机查看，第三行启动服务。已有服务先按 Ctrl+C 停止。口令只用于本机课堂的只读医护入口。
+在项目根目录打开 PowerShell，使用已有的 `liveclass` Conda 环境。
 
-    $env:DEMO_CLINICIAN_KEY = python -c "import secrets; print(secrets.token_urlsafe(24))"
-    $env:DEMO_CLINICIAN_KEY
-    python -m uvicorn backend.app.main:app --port 8033
+### 1. 安装依赖并配置模型
 
-打开居民页提交随访，记录申请号。另开窗口访问 http://127.0.0.1:8033/clinician ，输入本次口令，核对申请号和时间。居民能展开本人草稿，医护页显示“暂未分享”。演示医护为 doctor01，仅展示所负责居民的有效申请。完整回复和状态联动安排在第 4 天。
+```powershell
+conda activate liveclass
+python -m pip install -r backend/requirements.txt
+```
 
-复跑手机和医护双端测试时，在项目根目录执行以下命令。浏览器测试依赖 Playwright 与本机 Chrome。
+模型配置可通过环境变量提供，也可以沿用项目**上一级目录**的 `config.json`。环境变量优先，密钥保存在本机。
 
-    python -m pip install playwright
-    python -m backend.check_day3_mobile
+| 配置 | 环境变量 | JSON 字段 |
+| --- | --- | --- |
+| API 密钥 | `KIMI_API_KEY` | `api_key` |
+| 服务地址 | `KIMI_BASE_URL` | `base_url` |
+| 模型名称 | `KIMI_MODEL` | `model` |
 
-## 历史开发步骤
+配置后，工具选择和知识回答会调用云端模型，发送演示问题及相关资料片段。未配置时，可使用本地检索和已有卡片确认。
 
-第一天：带引用的知识问答原型。使用虚构场景，勿输入隐私。云端问答会发送问题及命中片段。
+### 2. 准备知识库
 
-在 topic3 根目录使用 PowerShell：
+**本机已建库可直接跳到第 3 步。** 首次建库需提前缓存 `BAAI/bge-small-zh-v1.5`，并按[本地资料校验清单](topic3_data/本地资料校验.csv)准备 10 份原件及 10 份对应正文。保留 `05_正文` 的原始行号，便于核对引用。
 
-    conda activate liveclass
-    python -m pip install -r backend/requirements.txt
-    python -m backend.app.rag.retriever
-    python -m uvicorn backend.app.main:app --port 8033
+```powershell
+# 资料已放在项目的 topic3_data 目录
+python -m backend.restore_data
+python -m backend.app.rag.retriever
+```
 
-需要本地已有 BAAI/bge-small-zh-v1.5 缓存。首轮只索引 11、12、14、17 四份正文。修改资料或参数后停服务重建。
-使用环境变量 KIMI_API_KEY、KIMI_MODEL、KIMI_BASE_URL，或本机上级目录的 config.json（api_key、model、base_url）。无配置时只展示检索结果。
+换电脑时，将第一行命令替换为 `python -m backend.restore_data "D:/课程资料/topic3_data"`，路径改成自己的资料目录。恢复脚本会校验 20 个文件的 SHA256 并生成 100 条 FAQ。第二条命令构建向量索引。更新资料后请先停服，重建索引再启动。
 
-浏览器访问 http://127.0.0.1:8033 。试问“重庆市卫健委的资料中提到了哪类家用血压计？请引用原文。”，展开出处核对 12 号正文。另试“如何用Python编写游戏？”验证无依据提示。相似度下限 0.55 为初值，待评测。
+### 3. 启动网页
 
-## 第二天建库和抽检
+```powershell
+python -m uvicorn backend.app.main:app --port 8033
+```
 
-使用 liveclass 环境，在 topic3 根目录执行以下命令，已有服务需重启加载新版索引。
+访问 [居民端](http://127.0.0.1:8033/)。当前固定使用虚构居民 `demo-01`。服务首次启动会自动创建模拟业务库 `runtime/day2_demo.db`，已有数据会保留。
 
-    python -m backend.app.rag.retriever
-    python -m backend.check10
-    python -m backend.evaluate_retrieval
-    python -m backend.seed_demo
+<details>
+<summary>可选 · 同时演示医护只读端</summary>
 
-第二天索引已扩至10篇，参数和对照结果见 [建库说明](docs/02_知识库/建库说明.md)。模拟业务库为 runtime/day2_demo.db。
+若服务已启动，先按 Ctrl+C 停止。在同一个 PowerShell 窗口设置本次演示口令并重新启动。
 
-## 第二天 · 本地复现
+```powershell
+$env:DEMO_CLINICIAN_KEY = python -c "import secrets; print(secrets.token_urlsafe(24))"
+$env:DEMO_CLINICIAN_KEY
+python -m uvicorn backend.app.main:app --port 8033
+```
 
-在项目根目录运行以下命令。先准备本地 BGE 缓存和 liveclass 环境。
+另开窗口访问 [医护端](http://127.0.0.1:8033/clinician)，输入刚才显示的口令。演示医护 `doctor01` 可查看负责居民的有效申请。对照两端的申请号和时间，核实私人摘要的可见范围。
 
-    python -m backend.build_faq
-    python -m backend.app.rag.retriever
-    python -m backend.holdout --spoken
-    python -m backend.check_scope
-    python -m backend.seed_demo
+</details>
 
-第一条按100条索引从本地正文还原问答，逐行校验哈希。评测默认只跑检索，追加 --generate 会产生云端请求并覆盖同名结果。应用使用 ChromaDB chronic_v4，检索参数见 [建库说明](docs/02_知识库/建库说明.md)。
+## 验收结果
 
-[详细开题材料](docs/01_开题/详细版)保留开题时的原始排版，交作业使用上方列出的日期版。
+截至第 3 天，[测试用例](docs/作业/测试用例.csv)共 **50 条独立用例，47 条通过，3 条待执行**。另存的 6 条首轮重试记录不重复计数。
 
-## 第二天复测与资料使用
+| 检查项 | 结果 | 证据 |
+| --- | --- | --- |
+| 知识库 | 10 份资料、100 条 FAQ、415 个片段，ChromaDB 集合 `chronic_v4` | [来源清单](topic3_data/数据来源清单.csv) |
+| 口语回归 | 前三条命中 30/30，回答整批初审 29/30。QA-18 后续单题复测通过 | [整批记录](docs/02_知识库/回归口语云端回答.csv) · [单题复测](docs/03_智能体/第3天联调.md#qa-18) |
+| 干扰题与业务 | 干扰题 10/10，业务用例 BIZ-01 至 BIZ-07 通过 | [干扰抽检](docs/02_知识库/干扰抽检.csv) · [业务联调](docs/03_智能体/第3天联调.md) |
+| 待执行 | 第 4 天验证医护回复和提醒触发，第 5 天验证容器重启后的数据恢复 | [六天计划](docs/01_开题/六天计划.md) |
 
-第三方材料按本地使用处理。公开提交提供来源、版本、链接和校验值。仅在具备使用权限时按 topic3_data/本地资料校验.csv 放置对应原件及整理稿。保留行号后执行 python -m backend.build_faq 校验全部问答，再按上文建库。新克隆需自行准备资料。公开资料许可核对表记录各来源限制，北京市卫健委的[法律声明](https://wjw.beijing.gov.cn/sy_20013/202004/t20200401_1781806.html)将转载内容排除在其权属说明之外。历史提交曾包含资料，当前提交只调整最新版本。
+<details>
+<summary>复测命令与运行条件</summary>
 
-在 liveclass 环境执行 python -m backend.holdout --spoken --generate --regression 复测，使用配置的云端服务。详见[验收记录](docs/02_知识库/第二天验收.md)。
+在项目根目录执行。业务回放和浏览器联调使用临时数据库。
 
-### 换机恢复
+| 命令 | 检查内容 |
+| --- | --- |
+| `python -m backend.check_day3` | 模拟模型选出的工具和参数，检查多轮补记、改期、并发抢号和旧卡失效 |
+| `python -m backend.check_day3_mobile` | 检查手机视口和医护端，需要本机 Chrome 和 `python -m pip install playwright` |
+| `python -m backend.check_day3_live` | 真实模型选择工具、改期、引用和日志，需要模型配置和知识库 |
+| `python -m backend.holdout --spoken --regression` | 本地复测口语题的检索排名 |
+| `python -m backend.holdout --spoken --generate --regression` | 重新生成云端回答，覆盖同名回归结果 |
 
-在有权使用相应材料的机器上，准备含原件和按原行号整理的 05_正文 的 topic3_data 目录。只需本地资料校验表中列出的 20 个文件。在新仓库根目录运行以下命令，第一条的路径指向已备好的本地目录。
+带 `--generate` 的评测和 `check_day3_live` 会消耗模型额度。检索抽样、独立评测、干扰检查分别使用 `backend.check10`、`backend.evaluate_retrieval` 和 `backend.check_scope`，按 `python -m 模块名` 运行。
 
-    python -m backend.restore_data "D:/课程资料/topic3_data"
-    python -m backend.app.rag.retriever
-    python -m backend.holdout --spoken --regression
+</details>
 
-在原电脑可直接运行 python -m backend.restore_data。脚本校验 20 个 SHA256 后生成 100 条 FAQ，缺件或版本不同会终止。抽检表用 UTF-8 片段哈希核对本地结果，详情见 docs/02_知识库/公开资料许可核对.csv。
+## 项目文档
+
+| 阶段 | 材料 |
+| --- | --- |
+| 开题与计划 | [需求说明书](docs/01_开题/需求说明书.md) · [设计说明书](docs/01_开题/设计说明书.md) · [六天计划](docs/01_开题/六天计划.md) · [详细版](docs/01_开题/详细版) |
+| 数据与检索 | [知识库说明](topic3_data/README.md) · [第二天验收](docs/02_知识库/第二天验收.md) · [口语回归说明](docs/02_知识库/口语结果说明.md) |
+| 开发与测试 | [开发日志](docs/开发日志.md) · [测试用例](docs/作业/测试用例.csv) · [第 3 天联调](docs/03_智能体/第3天联调.md) |
+
+<details>
+<summary>本机作业提交清单</summary>
+
+提交文件统一放在 `docs/作业/提交版/`，按 `月-日_材料名称.扩展名` 查找。每天保留一份日志，测试用例沿用同一张表。
+
+| 日期 | 提交材料 |
+| --- | --- |
+| 12-29 | 第 1 天实训日志、需求说明书、设计说明书、项目计划 |
+| 12-30 | 第 2 天实训日志、测试用例 |
+| 12-31 | 第 3 天实训日志、知识库原始数据 |
+
+</details>
+
+署名提交件和知识库原件保存在本机。公开仓库提供来源、版本、链接和校验值。使用第三方资料前请核对[资料许可记录](docs/02_知识库/公开资料许可核对.csv)。北京市卫健委的[法律声明](https://wjw.beijing.gov.cn/sy_20013/202004/t20200401_1781806.html)将转载内容排除在其权属说明之外。
