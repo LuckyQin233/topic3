@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -90,8 +90,10 @@ async function refresh(){
   for(const v of data.visits){
     const box=add(visits,'details','')
     add(box,'summary','随访 #'+v.id+' · '+v.starts_at+' · '+(v.status==='pending'?'待确认':'已确认'))
-    const change=add(box,'button','改期')
-    change.onclick=()=>fill('将随访申请 #'+v.id+' 改约到')
+    if(v.status==='pending'){
+      const change=add(box,'button','改期')
+      change.onclick=()=>fill('将随访申请 #'+v.id+' 改约到')
+    }
     if(v.draft)add(box,'p','本人摘要草稿 · 暂未分享\n'+v.draft)
   }
 }

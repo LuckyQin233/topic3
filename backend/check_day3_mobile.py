@@ -1,6 +1,6 @@
 """可选本地手机视口测试，需安装 Playwright 和 Chrome，使用固定提案与临时数据库。"""
 
-import time, threading, csv
+import time, threading, csv, secrets
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import uvicorn
@@ -13,6 +13,7 @@ if __name__ == "__main__":
     with TemporaryDirectory() as temp:
         main.app.state.db = Path(temp) / "browser.db"
         main.app.state.clock = lambda: CLOCK
+        main.app.state.clinician_key = secrets.token_hex(24)
         calls = []
         main.select_tools = lambda *_: calls
         server = uvicorn.Server(uvicorn.Config(main.app, host="127.0.0.1", port=8043, log_level="error"))
@@ -66,6 +67,23 @@ if __name__ == "__main__":
                 assert not page.locator("#cards article").count()
                 assert page.evaluate("document.documentElement.scrollWidth") == 375
                 print("visits", page.locator("#visits summary").inner_text(), "width", 375)
+                # 另开浏览器上下文，避免沿用居民会话。
+                clinic = browser.new_context(viewport={"width": 1280, "height": 800})
+                doctor = clinic.new_page()
+                doctor.on("pageerror", lambda e: errors.append(str(e)))
+                doctor.goto("http://127.0.0.1:8043/clinician")
+                doctor.fill("#key", main.app.state.clinician_key)
+                with doctor.expect_response("**/api/clinician/followups") as review:
+                    doctor.click("button")
+                assert review.value.ok
+                doctor.wait_for_selector("section article")
+                assert doctor.locator("section article").count() == 1
+                assert "#1" in doctor.locator("section article").inner_text()
+                assert "123/78" not in doctor.locator("body").inner_text()
+                assert "draft" not in review.value.text() and "123/78" not in review.value.text()
+                assert doctor.input_value("#key") == ""
+                print("BIZ-06 两端实测", doctor.locator("section").inner_text())
+                clinic.close()
                 for q in list(csv.reader(Path("tests/datasets/干扰题.csv").open(encoding="utf-8-sig")))[
                     1:
                 ]:

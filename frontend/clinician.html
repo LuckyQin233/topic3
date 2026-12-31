@@ -1,0 +1,70 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青禾 · 医护随访申请</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f3f7f4;color:#16372f;margin:0;font:16px/1.6 "Microsoft YaHei",sans-serif}
+main{max-width:880px;margin:auto;padding:30px 20px}
+header,form,article{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{border-bottom:1px solid #c9ddd2;padding-bottom:14px}
+h1{font: bold 28px/1.4 SimSun,serif;margin:26px 0 16px}
+input,button{font:inherit;padding:10px 14px;border-radius:12px;border:1px solid #bdd2c6;color:inherit}
+input{flex:1;min-width:0;width:100%}
+button{background:#10644d;color:white;cursor:pointer}
+button:disabled{opacity:.6}
+small,output{font-size:14px;color:#49695e}
+output{display:block;margin:16px 0}
+article{background:white;border:1px solid #dce8df;border-radius:14px;margin:12px 0;padding:16px 20px}
+p{width:100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<header><b>青禾 · 医护工作台</b><small>课堂演示 · 只读</small></header>
+<h1>随访申请</h1>
+<form>
+<label for="key">医护演示口令</label>
+<input type="password" id="key" required autocomplete="off" placeholder="输入本次演示口令">
+<button>查看申请</button>
+</form>
+<output role="status"></output>
+<section aria-label="我的随访申请"></section>
+</main>
+<script>
+const form=document.querySelector('form'),statusBox=document.querySelector('output')
+const visits=document.querySelector('section'),field=document.querySelector('input')
+function add(box,tag,value){
+  const node=document.createElement(tag)
+  node.textContent=value
+  box.append(node)
+  return node
+}
+form.onsubmit=async e=>{
+  e.preventDefault()
+  const key=field.value.trim()
+  field.value=''
+  visits.replaceChildren()
+  const button=form.querySelector('button')
+  button.disabled=true
+  statusBox.textContent='正在读取随访申请…'
+  try{
+    const res=await fetch('/api/clinician/followups',{headers:{Authorization:'Bearer '+key},cache:'no-store',credentials:'omit'})
+    const data=await res.json()
+    if(!res.ok){statusBox.textContent=data.detail;return}
+    statusBox.textContent='负责居民的有效申请共 '+data.visits.length+' 条'
+    for(const visit of data.visits){
+      const box=add(visits,'article','')
+      add(box,'b','#'+visit.id+' · '+visit.resident)
+      add(box,'time',visit.starts_at)
+      add(box,'small',visit.status==='pending'?'待确认':'已确认')
+      add(box,'p',visit.shared_summary||'居民暂未分享摘要')
+    }
+  }catch{statusBox.textContent='读取中断，请重新查询。'}
+  finally{button.disabled=false}
+}
+</script>
+</body>
+</html>

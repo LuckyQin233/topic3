@@ -152,6 +152,22 @@ class Turn(TypedDict):
     cited: dict
 
 
+def pending_fields(card):
+    """只传待办类型和缺失的参数名，不传卡片内容或凭据。"""
+    task = card["task"]
+    if card["ready"]:
+        return task + "（待确认）"
+    if task == "followup":
+        return task + ("（请改选）" if card.get("day") else "（缺日期）")
+    record = card.get("record", {})
+    kind = record.get("kind")
+    if not kind:
+        return task + "（缺类型及读数）"
+    fields = ("value", "diastolic" if kind == "bp" else "condition")
+    missing = [field for field in fields if record.get(field) is None]
+    return f"{task}（{kind}，缺{','.join(missing)}）"
+
+
 def route(state):
     question = state["question"]
     tools = state["tools"]
@@ -167,7 +183,7 @@ def route(state):
             "events": ["confirm_required"],
         }
     try:
-        queue = state["planner"](question, tools.now, [c["task"] for c in cards])
+        queue = state["planner"](question, tools.now, [pending_fields(c) for c in cards])
     except (OpenAIError, ValueError, IndexError):
         return {
             "answers": ["暂时无法识别操作，请重新描述。也可以点击已有确认卡。"],

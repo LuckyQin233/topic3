@@ -16,6 +16,7 @@ CLOCK = datetime(2026, 12, 31, 23, 58, tzinfo=CST)
 
 
 def check(path):
+    auth = {"Authorization": "Bearer " + main.app.state.clinician_key}
     main.app.state.db = path
     main.app.state.clock = lambda: CLOCK
     # 固定模型输出，复现云端参数之后的 LangGraph、工具、校验、落库与 HTTP 响应。
@@ -127,6 +128,17 @@ def check(path):
         )
         assert one("SELECT count(*) FROM private_summaries") == 1
         assert user.get("/api/session").json()["visits"][0]["draft"]
+        endpoint = "/api/clinician/followups"
+        assert user.get(endpoint).status_code == 401
+        assert user.get(endpoint, headers={"Authorization": "Bearer incorrect"}).status_code == 401
+        assert user.get("/api/session", headers=auth).status_code == 403
+        response = user.get(endpoint, headers=auth)
+        assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+        visible = response.json()["visits"]
+        assert len(visible) == 1 and visible[0]["id"] == 1 and visible[0]["shared_summary"] is None
+        assert set(visible[0]) == {"id", "resident", "status", "starts_at", "shared_summary"}
+        assert "123/77" not in response.text
+        print("BIZ-06 医护只读接口", visible)
         print(
             "BIZ-06",
             one("SELECT count(*) FROM followups"),
@@ -191,11 +203,57 @@ def check(path):
             "cards"
         ][0]
         confirm(rem)
+        # 医护确认与患者点击之间发生状态变化时，禁止用草稿覆盖新状态。
+        pending_change = ask("改到周三", ("manage_followup", dict(day="周三", change_id=active_id)))[
+            "cards"
+        ][0]
+        with db:
+            db.execute("UPDATE followups SET status='confirmed' WHERE id=?", (active_id,))
+        expired = confirm(pending_change, slot_id=pending_change["slots"][0]["id"])
+        assert "状态" in expired["answer"] and not expired["cards"]
+        assert one("SELECT status FROM followups WHERE id=?", (active_id,)) == "confirmed"
+        assert not ask("改已确认的随访", ("manage_followup", dict(day="周三", change_id=active_id)))[
+            "cards"
+        ]
+        assert one("SELECT count(*) FROM followups WHERE resident_id='demo-01'") == 2
+        print("医护确认后旧草稿、新改期均未覆盖原申请")
+        with db:
+            db.execute("INSERT INTO users VALUES ('doctor02','clinician','模拟医护乙')")
+            db.execute("UPDATE residents SET clinician_id='doctor02' WHERE id='demo-01'")
+        assert all(v["id"] != active_id for v in user.get(endpoint, headers=auth).json()["visits"])
+        with db:
+            db.execute("UPDATE residents SET clinician_id='doctor01' WHERE id='demo-01'")
+        doctor_ids = {v["id"] for v in user.get(endpoint, headers=auth).json()["visits"]}
+        assert active_id in doctor_ids and 1 not in doctor_ids
+        print("医护归属变更与已取消申请过滤通过")
         assert one("SELECT count(*) FROM reminders") == 1
         assert one("SELECT count(*) FROM reminder_events") == 0
         result = ask("这周记录完整吗", ("query_measurements", dict(period="近7天", assess=True)))
         assert "2027-01-01" in result["answer"]
         assert "2026-12-31" in result["answer"]
+        # 先给时间再给指标。检查追问、失效和客户端刷新恢复，取消不动正式数据。
+        missing = ask("帮我补一条昨天早上七点的测量", ("save_measurement", dict(day="昨天", at="07:00")))
+        partial = missing["cards"][0]
+        assert not partial["ready"]
+        assert "07:00" in partial["label"]
+        assert user.get("/api/session").json()["cards"] == [partial]
+        complete = ask(
+            "是血糖，空腹 5.6", ("save_measurement", dict(kind="glucose", value=5.6, condition="空腹"))
+        )["cards"][0]
+        assert complete["ready"] and complete["record"]["measured_date"] == "2026-12-31"
+        assert complete["record"]["measured_time"] == "07:00"
+        confirm(complete, cancel=True)
+        morning = ask("帮我约上午随访", ("manage_followup", dict(at="上午")))["cards"][0]
+        assert not morning["ready"]
+        amended = ask("周四", ("manage_followup", dict(day="周四")))["cards"][0]
+        assert len(amended["slots"]) == 1 and amended["slots"][0]["starts_at"].endswith("09:00")
+        invalid = ask("改到2月30日", ("manage_followup", dict(day="2027-02-30")))["cards"][0]
+        assert not invalid["ready"] and invalid["token"] != amended["token"]
+        stale = confirm(amended, slot_id=amended["slots"][0]["id"])
+        assert "失效" in stale["answer"]
+        confirm(invalid, cancel=True)
+        assert one("SELECT count(*) FROM followups WHERE resident_id='demo-01'") == 2
+        print("追问保留测量日期、时刻、随访时段，错误改期后旧卡失效")
         print("改期、归属校验、提醒建档、完整度检查通过")
         assert one("SELECT count(*) FROM tool_log WHERE trace=?", (result["trace"],)) == 1
         assert one("SELECT count(*) FROM measurements") == initial + 3
@@ -217,9 +275,15 @@ def check(path):
 def main_check():
     from unittest.mock import patch
 
+    import secrets
+
     with TemporaryDirectory() as temp, patch.object(
-        main.app.state, "db", Path(temp) / "test.db"
-    ), patch.object(main.app.state, "clock"), patch.object(main, "select_tools"):
+        main.app.state, "clinician_key", secrets.token_hex(24)
+    ), patch.object(main.app.state, "db", Path(temp) / "test.db"), patch.object(
+        main.app.state, "clock"
+    ), patch.object(
+        main, "select_tools"
+    ):
         check(main.app.state.db)
 
 

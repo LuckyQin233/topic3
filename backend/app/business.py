@@ -92,14 +92,9 @@ class ResidentTools:
         self, kind=None, value=None, diastolic=None, day=None, at=None, condition=None, unit=None
     ):
         prior = self.draft("measurement").get("record", {})
-        if kind and kind != prior.get("kind"):
+        if kind and prior.get("kind") and kind != prior["kind"]:
             prior = {}
         kind = kind or prior.get("kind")
-        if not kind:
-            return "请说明要记录血压还是血糖。"
-        expected = "mmHg" if kind == "bp" else "mmol/L"
-        if unit and unit != expected:
-            raise ValueError(f"请核实单位，本演示按 {expected} 录入。")
         when = (
             day_of(day, self.today)
             if day
@@ -112,6 +107,15 @@ class ResidentTools:
             at and datetime.combine(when, time.fromisoformat(at)) > self.now.replace(tzinfo=None)
         ):
             raise ValueError("测量时间晚于当前时间，请重新核对。")
+        if not kind:
+            # 类型不明时仅保留已核对的时间信息，等居民明确说明读数含义及单位。
+            known = {"measured_date": str(when), "measured_time": at}
+            label = f"{when} {at or ''} · 待补充测量类型和读数"
+            self.stage("measurement", record=known, label=label, ready=False)
+            return "请说明测量类型，并补充血压或血糖读数。"
+        expected = "mmHg" if kind == "bp" else "mmol/L"
+        if unit and unit != expected:
+            raise ValueError(f"请核实单位，本演示按 {expected} 录入。")
         record = dict(
             kind=kind,
             value=value if value is not None else prior.get("value"),
@@ -221,23 +225,33 @@ class ResidentTools:
             change_id
             and not self.db.execute(
                 """SELECT id FROM followups WHERE resident_id=? AND id=?
-                AND status!='cancelled'""",
+                AND status='pending'""",
                 (self.person, change_id),
             ).fetchone()
         ):
-            raise ValueError("请核对本人的有效随访申请号。")
+            self.clear("followup")
+            return "只能改期本人待确认的随访，请核对申请号和状态。"
+        at = at or old.get("at")
         day = day or old.get("day")
         if not day:
-            self.stage("followup", change_id=change_id, label="待补充随访日期", ready=False)
+            label = "待补充随访日期" + (f" · {at}" if at else "")
+            self.stage("followup", change_id=change_id, at=at, label=label, ready=False)
             return "请告诉我随访日期，例如周五。"
-        when = str(day_of(day, self.today))
-        slots = self.query_followup_slots(when, at)
+        try:
+            when = str(day_of(day, self.today))
+            slots = self.query_followup_slots(when, at)
+        except ValueError:
+            # 改口即使指向无效日期，也必须作废旧确认凭据。
+            self.stage("followup", change_id=change_id, at=at, label="请重新填写随访日期", ready=False)
+            raise
         self.slot_checks.append(({"day": when, "at": at}, slots))
         if not slots:
-            self.clear("followup")
-            return f"{when} 该时段暂无空位，请更换日期或时间。"
+            self.stage("followup", day=when, change_id=change_id, label=f"{when} · 待改选", ready=False)
+            return f"{when} 该时段暂无空位，请改选日期或时间。"
         label = ("改期申请" + str(change_id) if change_id else "申请随访") + " · " + when
-        self.stage("followup", day=when, slots=slots, label=label, change_id=change_id, ready=True)
+        self.stage(
+            "followup", day=when, at=at, slots=slots, label=label, change_id=change_id, ready=True
+        )
         return (
             label
             + "，可选 "
@@ -303,6 +317,9 @@ class ResidentTools:
             selected = next((s for s in card["slots"] if s["id"] == slot_id), None)
             if not selected:
                 raise ValueError("请选择当前确认卡上的时段。")
+            if day_of(card["day"], self.today) < self.today:
+                self.clear(task)
+                return "随访日期已过，请重新选择。"
             slots = self.query_followup_slots(card["day"])
             self.slot_checks.append(({"day": card["day"]}, slots))
             if selected not in slots:
@@ -311,11 +328,12 @@ class ResidentTools:
             if card["change_id"]:
                 changed = self.db.execute(
                     """UPDATE followups SET status='cancelled'
-                    WHERE id=? AND resident_id=? AND status!='cancelled'""",
+                    WHERE id=? AND resident_id=? AND status='pending'""",
                     (card["change_id"], self.person),
                 )
                 if not changed.rowcount:
-                    raise ValueError("原申请状态已变化，请重新核对。")
+                    self.clear(task)
+                    return "原申请状态已变化，请重新核对。"
             cursor = self.db.execute(
                 """INSERT INTO followups(resident_id,slot_id,status,confirmation_id)
                 VALUES (?,?,'pending',?)""",

@@ -18,6 +18,21 @@
 - 实际云端联调可运行 `python -m backend.check_day3_live`。测试会发送课堂模拟问题和资料片段，使用模型额度。
 - [工具参数与测试记录](docs/03_智能体/第3天联调.md) · [真实模型调用顺序](docs/03_智能体/工具调用样例.csv) · [测试用例](docs/作业/测试用例.csv)
 
+### 对照居民与医护两个页面
+
+在启动服务的 PowerShell 窗口运行以下命令。第一行生成一次课堂演示口令，第二行供本人在本机查看，第三行启动服务。已有服务先按 Ctrl+C 停止。口令只用于本机课堂的只读医护入口。
+
+    $env:DEMO_CLINICIAN_KEY = python -c "import secrets; print(secrets.token_urlsafe(24))"
+    $env:DEMO_CLINICIAN_KEY
+    python -m uvicorn backend.app.main:app --port 8033
+
+打开居民页提交随访，记录申请号。另开窗口访问 http://127.0.0.1:8033/clinician ，输入本次口令，核对申请号和时间。居民能展开本人草稿，医护页显示“暂未分享”。演示医护为 doctor01，仅展示所负责居民的有效申请。完整回复和状态联动安排在第 4 天。
+
+复跑手机和医护双端测试时，在项目根目录执行以下命令。浏览器测试依赖 Playwright 与本机 Chrome。
+
+    python -m pip install playwright
+    python -m backend.check_day3_mobile
+
 ## 历史开发步骤
 
 第一天：带引用的知识问答原型。使用虚构场景，勿输入隐私。云端问答会发送问题及命中片段。

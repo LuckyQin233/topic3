@@ -11,6 +11,7 @@ from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, ConfigDict, Field
 from .rag.retriever import ROOT, retrieve
 from .safety import check_scope
+from .clinician import router as clinician_router
 
 from .agent import Confirmation, plan, run_turn
 from .business import DB, CST, ResidentTools, connect, initialize
@@ -23,6 +24,9 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(clinician_router)
+app.state.clinician = "doctor01"
+app.state.clinician_key = os.getenv("DEMO_CLINICIAN_KEY", "").strip()
 app.state.db = DB
 app.state.clock = lambda: datetime.now(CST)
 app.state.resident = "demo-01"  # 第三天本地课堂单居民模式
@@ -43,6 +47,11 @@ class Question(BaseModel):
 @app.get("/")
 def home():
     return FileResponse(ROOT / "frontend/index.html")
+
+
+@app.get("/clinician")
+def clinician_page():
+    return FileResponse(ROOT / "frontend/clinician.html")
 
 
 def chat(data: Question):
@@ -86,6 +95,8 @@ def chat(data: Question):
 
 
 def browser_session(request: Request, response: Response):
+    if request.headers.get("Authorization"):
+        raise HTTPException(status_code=403, detail="医护凭据仅限于医护入口。")
     session = request.cookies.get("demo_session", "")
     if not re.fullmatch("[a-zA-Z0-9_-]{32}", session):
         session = secrets.token_urlsafe(24)
