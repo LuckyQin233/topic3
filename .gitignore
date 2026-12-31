@@ -1,4 +1,4 @@
-﻿runtime/
+runtime/
 __pycache__/
 .env
 config.json
@@ -7,3 +7,8 @@ node_modules/
 # 原件和提取稿仅本地使用
 topic3_data/0*/
 topic3_data/faq/
+
+# 署名提交件、原始数据和本地补充旧稿
+/docs/作业/提交版/
+/docs/作业/留档/
+~$*
