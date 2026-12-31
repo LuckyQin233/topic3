@@ -4,12 +4,12 @@ import re
 import secrets
 from contextlib import asynccontextmanager, closing
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, ConfigDict, Field
-from .rag.retriever import ROOT, retrieve
 from .safety import check_scope
 from .clinician import router as clinician_router
 
@@ -31,12 +31,20 @@ app.state.db = DB
 app.state.clock = lambda: datetime.now(CST)
 app.state.resident = "demo-01"  # 第三天本地课堂单居民模式
 
+ROOT = Path(__file__).resolve().parents[2]
 config = ROOT.parent / "config.json"
 cfg = json.loads(config.read_text(encoding="utf-8-sig")) if config.exists() else {}
 key = os.getenv("KIMI_API_KEY") or cfg.get("api_key")
 url = os.getenv("KIMI_BASE_URL") or cfg.get("base_url")
 model = os.getenv("KIMI_MODEL") or cfg.get("model")
 client = OpenAI(api_key=key, base_url=url, timeout=35, max_retries=2) if key and url and model else None
+
+
+def retrieve(question):
+    # 只在知识问答首次调用时加载本地向量模型，业务工具可独立运行。
+    from .rag.retriever import retrieve as search
+
+    return search(question)
 
 
 class Question(BaseModel):
@@ -60,7 +68,10 @@ def chat(data: Question):
     refusal = check_scope(question)
     if refusal:
         return {"answer": refusal, "sources": []}
-    hits = retrieve(question) if question else []
+    try:
+        hits = retrieve(question) if question else []
+    except OSError:
+        return {"answer": "本地知识库暂时不可用，无法核对资料，请稍后重试。", "sources": []}
     if not hits:
         return {"answer": "未检索到可靠依据。请尝试询问家庭血压或血糖监测。", "sources": []}
     result = {"sources": hits, "answer": "当前仅展示检索原文，模型未配置。"}

@@ -92,6 +92,9 @@ class ResidentTools:
         self, kind=None, value=None, diastolic=None, day=None, at=None, condition=None, unit=None
     ):
         prior = self.draft("measurement").get("record", {})
+        # 本轮修改即作废旧凭据，校验失败时不能再确认旧数值。
+        if prior:
+            self.clear("measurement")
         if kind and prior.get("kind") and kind != prior["kind"]:
             prior = {}
         kind = kind or prior.get("kind")
@@ -246,7 +249,7 @@ class ResidentTools:
             raise
         self.slot_checks.append(({"day": when, "at": at}, slots))
         if not slots:
-            self.stage("followup", day=when, change_id=change_id, label=f"{when} · 待改选", ready=False)
+            self.stage("followup", day=when, at=at, change_id=change_id, label=f"{when} · 待改选", ready=False)
             return f"{when} 该时段暂无空位，请改选日期或时间。"
         label = ("改期申请" + str(change_id) if change_id else "申请随访") + " · " + when
         self.stage(
@@ -260,6 +263,7 @@ class ResidentTools:
         )
 
     def manage_reminder(self, label, day, at):
+        self.clear("reminder")
         when = datetime.combine(day_of(day, self.today), time.fromisoformat(at), tzinfo=CST)
         if when <= self.now:
             raise ValueError("请提供未来的提醒日期和时刻。")
@@ -317,13 +321,16 @@ class ResidentTools:
             selected = next((s for s in card["slots"] if s["id"] == slot_id), None)
             if not selected:
                 raise ValueError("请选择当前确认卡上的时段。")
-            if day_of(card["day"], self.today) < self.today:
-                self.clear(task)
-                return "随访日期已过，请重新选择。"
-            slots = self.query_followup_slots(card["day"])
-            self.slot_checks.append(({"day": card["day"]}, slots))
+            slots = []
+            if day_of(card["day"], self.today) >= self.today:
+                slots = self.query_followup_slots(card["day"])
+                self.slot_checks.append(({"day": card["day"]}, slots))
             if selected not in slots:
-                self.clear(task)
+                # 保留改期目标，不让下一轮补充日期变成新预约。
+                self.stage(
+                    task, change_id=card["change_id"], at=card.get("at"),
+                    label="请重新选择随访日期和时段", ready=False,
+                )
                 return "该时段已满或已过期，请重新选择日期和时段。"
             if card["change_id"]:
                 changed = self.db.execute(

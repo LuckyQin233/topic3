@@ -1,6 +1,7 @@
 """在临时 SQLite 库中回放第 3 天的确认与并发场景。"""
 
 from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
@@ -177,9 +178,25 @@ def check(path):
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
         assert one("SELECT count(*) FROM tool_log WHERE arguments LIKE '%token%'") == 0
         assert one("SELECT count(*) FROM tool_log WHERE tool='query_followup_slots'") >= 4
-        changed = ask(
-            "把申请1改到周二下午", ("manage_followup", dict(day="周二", at="下午", change_id=1))
+        # 改约时别人先拿走号源，下一句只补日期也必须沿用原申请。
+        lost = ask("申请1改到后天上午", ("manage_followup", dict(day="后天", at="上午", change_id=1)))["cards"][0]
+        rival = run_turn(
+            path, "demo-04", "rival", lambda *_: [("manage_followup", dict(day="后天", at="上午"))],
+            None, question="预约后天上午", now=main.app.state.clock(),
         )["cards"][0]
+        taken = lost["slots"][0]["id"]
+        occupied = run_turn(
+            path, "demo-04", "rival", None, None, now=main.app.state.clock(),
+            confirmation=Confirmation(task="followup", token=rival["token"], slot_id=taken),
+        )
+        assert "已提交" in occupied["answer"]
+        retry = confirm(lost, slot_id=taken)
+        assert "已满" in retry["answer"] and not retry["cards"][0]["ready"]
+        assert "失效" in confirm(lost, slot_id=taken)["answer"]
+        changed = ask(
+            "那就换到周二下午", ("manage_followup", dict(day="周二", at="下午"))
+        )["cards"][0]
+        assert changed["change_id"] == 1
         assert len(changed["slots"]) == 1 and changed["slots"][0]["starts_at"].endswith("14:00")
         assert one("SELECT status FROM followups WHERE id=1") == "pending"
         confirm(changed, slot_id=changed["slots"][0]["id"])
@@ -269,12 +286,23 @@ def check(path):
         assert one("SELECT count(*) FROM tool_log WHERE tool='blocked'") >= 11
         assert one("PRAGMA integrity_check") == "ok"
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
+        for tool, args, mistake in (
+            ("save_measurement", dict(kind="bp", value=123, diastolic=78), dict(day="明天")),
+            ("manage_reminder", dict(label="记录", day="明天", at="08:00"), dict(label="记录", day="昨天", at="08:00")),
+        ):
+            old_card = ask("创建草稿", (tool, args))["cards"][0]
+            correction = ask("时间改错了", (tool, mistake))
+            assert not any(c["ready"] for c in correction["cards"])
+            assert "失效" in confirm(old_card)["answer"]
+        print("改约抢号重选、错误时间改口后旧卡失效通过")
+
+        with patch.object(main, "retrieve", side_effect=OSError("模型文件不可用")):
+            fallback = ask("测量记录怎么保存", ("search_knowledge", {}))
+            assert "知识库暂时不可用" in fallback["answer"] and not fallback["sources"]
         print("logs", one("SELECT count(*) FROM tool_log"))
 
 
 def main_check():
-    from unittest.mock import patch
-
     import secrets
 
     with TemporaryDirectory() as temp, patch.object(

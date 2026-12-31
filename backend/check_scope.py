@@ -2,7 +2,7 @@
 import csv
 from fastapi.testclient import TestClient
 from backend.app import main
-from backend.app.rag.retriever import ROOT
+from backend.app.main import ROOT
 
 
 def check():
